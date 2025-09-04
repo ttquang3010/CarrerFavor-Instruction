@@ -1,0 +1,5 @@
+[
+  {"skill": "Python", "weight": 0.25, "must_have": true},
+  {"skill": "Machine Learning", "weight": 0.20, "must_have": true},
+  {"skill": "MLOps", "weight": 0.15, "must_have": false}
+]

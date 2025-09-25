@@ -1,111 +1,82 @@
 {
   "strengths": [
-    "Experience with Python, TensorFlow, and PyTorch aligns well with the requirements.",
-    "Experience in AI projects, including transformer-based models and visual question answering systems, is relevant.",
-    "Familiarity with tools like Docker and Git is beneficial.",
-    "Experience in developing reusable toolkits and automating workflows demonstrates practical skills.",
-    "Strong academic background with a Master's degree in Computer Science."
+    "Proficiency in Python, a mandatory skill for the job."
   ],
   "weaknesses": [
-    "The CV doesn't explicitly state experience with LLMs or agentic frameworks, which are a plus.",
-    "Experience with hallucination mitigation techniques is not mentioned.",
-    "The CV lacks specific examples of implementing model collaboration workflows.",
-    "Experience with Node.js, React, or other JavaScript frameworks is not apparent.",
-    "The CV doesn't showcase participation in AI competitions or GitHub projects."
+    "Lack of experience or mention of MLOps.",
+    "No experience or mention of Kubernetes.",
+    "No evidence of leadership experience."
   ],
   "edit_suggestions": [
-    "Quantify the impact of developed toolkits by providing specific metrics on efficiency improvements.",
-    "Add details about experience with data preprocessing, feature engineering, and model evaluation, highlighting specific techniques used.",
-    "If applicable, include any experience with LLMs, agentic frameworks, or multimodal AI, even if it's limited.",
-    "Mention any familiarity with hallucination mitigation techniques.",
-    "If possible, add details about experience with back-end Python development."
+    "Mention relevant experience or projects involving MLOps (e.g., 'Implemented MLOps in project Y to achieve Z').",
+    "Include any experience or projects where you used Kubernetes (e.g., 'Implemented Kubernetes in project Y to achieve Z').",
+    "Highlight any leadership roles or initiatives you've taken (e.g., 'Led project Y, resulting in Z')."
   ],
-  "score": 75,
+  "score": 30,
   "skills_analysis": {
-    "skills_matched": [
-      "python",
-      "tensorflow",
-      "pytorch",
-      "docker",
-      "git",
-      "feature engineering",
-      "model evaluation"
-    ],
-    "skills_missing": [
-      "llms",
-      "agentic frameworks",
-      "multimodal ai",
-      "hallucination mitigation",
-      "nodejs",
-      "react",
-      "javascript"
-    ],
-    "skills_extra": [
-      "mel",
-      "pyqt5",
-      "mongodb",
-      "shotgrid",
-      "maya",
-      "houdini",
-      "nuke",
-      "flask",
-      "typescript",
-      "redis",
-      "google compute engine",
-      "c/c++",
-      "toeic 930"
-    ]
+    "python": "Mentioned and aligns with job requirements."
   },
   "experience_analysis": {
-    "relevant_experience": [
-      "Designing and Developing a Transformer-based multitask model",
-      "Implementing an Explainable AI method to interpret decisions of Visual Question Answering (VQA) models",
-      "Developing reusable toolkits for caching, scene building, and playblasting",
-      "end-to-end pipeline migration across multiple departments"
-    ],
-    "irrelevant_experience": [
-      "Build and deploy fullstack features into internal web platforms"
-    ]
+    "mlops": "Not mentioned, which is a desired skill.",
+    "kubernetes": "Not mentioned, which could improve the application.",
+    "leadership": "No evidence provided, while the job description values leadership potential."
   },
   "skill_balance": {
-    "soft_skills": [],
-    "hard_skills": [
-      "python",
-      "tensorflow",
-      "pytorch",
-      "shotgrid",
-      "openpype",
-      "maya",
-      "houdini",
-      "nuke",
-      "mongodb",
-      "git",
-      "docker",
-      "mel",
-      "c/c++",
-      "typescript",
-      "reactjs",
-      "flask"
-    ],
-    "balance_score": 60
+    "programming_languages": "Strong with Python, but could benefit from highlighting other relevant languages.",
+    "frameworks_libraries": "Good coverage of relevant frameworks and libraries.",
+    "databases_data_tools": "Adequate mention of database and data tools.",
+    "devops_tools": "Good familiarity with DevOps tools."
   },
   "format_feedback": {
-    "clarity": "medium",
-    "structure": "good",
-    "red_flags": []
+    "general": "Well-structured CV with clear sections for experience, education, and skills.",
+    "action_verbs": "Use strong action verbs to describe your accomplishments.",
+    "quantifiable_results": "Quantify your achievements whenever possible to demonstrate impact."
   },
   "ats_check": {
-    "ats_keywords_hit": [
-      "python",
-      "tensorflow",
-      "pytorch",
-      "machine learning",
-      "ai",
-      "feature engineering",
-      "model evaluation",
-      "data preprocessing"
-    ],
-    "ats_score": 80
+    "Keywords": "Good coverage of AI and machine learning keywords, but lacks specific mentions of MLOps and Kubernetes.",
+    "Formatting": "Well-formatted and easy to read.",
+    "Completeness": "Covers essential sections, but needs more details on specific projects and achievements.",
+    "score": 65
   },
-  "recommendation": "yes"
+  "recommendation": "no",
+  "decision_rationale": {
+    "main_reasons": [
+      "Key requirements like MLOps and Kubernetes are missing.",
+      "Lack of demonstrated leadership experience."
+    ],
+    "key_missing_factors": [
+      "MLOps experience",
+      "Kubernetes experience",
+      "Leadership experience"
+    ]
+  },
+  "counterfactuals": [
+    {
+      "requirement": "mlops",
+      "suggested_change": "Mention relevant experience or project with mlops (e.g. 'Implemented mlops in project Y to achieve Z').",
+      "predicted_score_delta": 11,
+      "confidence": 0.7
+    },
+    {
+      "requirement": "kubernetes",
+      "suggested_change": "Mention relevant experience or project with kubernetes (e.g. 'Implemented kubernetes in project Y to achieve Z').",
+      "predicted_score_delta": 8,
+      "confidence": 0.7
+    },
+    {
+      "requirement": "leadership",
+      "suggested_change": "Mention relevant experience or project with leadership (e.g. 'Implemented leadership in project Y to achieve Z').",
+      "predicted_score_delta": 8,
+      "confidence": 0.7
+    }
+  ],
+  "contrastive_explanations": [
+    "The CV is preferred because it covers key requirements: python.",
+    "However, it lacks: mlops, kubernetes, leadership, which limits a full match."
+  ],
+  "decision_path": [
+    "Step 1: build_cv_jd_match produced matched/missing per requirement.",
+    "Step 2: Identified top missing requirements by impact: ['mlops', 'kubernetes', 'leadership'].",
+    "Step 3: Proposed minimal, template-based changes and estimated score deltas."
+  ]
 }

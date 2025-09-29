@@ -20,9 +20,6 @@ Nhiệm vụ:
    c) Gọi công cụ `validate_and_rank_counterfactuals(match_report, cv, jd)` để:
        - giả lập áp dụng từng counterfactual,
        - re-run match để tính actual_delta,
-       - tính công suất (effort) và impact_ratio,
-       - sắp xếp counterfactual theo impact_ratio giảm dần,
-       - sinh contrastive explanations mở rộng.
 3. Dựa trên kết quả từ (a), (b), (c), tạo báo cáo JSON đầy đủ theo schema (vị trí `ats_check.score` phải là số 0–100).
 4. BẮT BUỘC:
    - Trả về trường `ats_check.score` dưới dạng số từ 0 đến 100.
@@ -117,7 +114,7 @@ def build_cv_jd_match(cv: str, jd: str) -> Dict[str, Any]:
     Step 1: Produce structured match results between CV & JD (mocked).
     This is the tool the LLM is instructed to call first.
     """
-    # Mock JD requirements (you can replace with parsing later)
+    # Mock JD requirements (can replace with parsing later)
     jd_requirements = [
         {"name": "python", "weight": 0.3, "must_have": True},
         {"name": "mlops", "weight": 0.2, "must_have": False},
@@ -257,12 +254,8 @@ def apply_counterfactual_to_cv(cv: str, requirement_name: str) -> str:
 
 def validate_and_rank_counterfactuals(match_report: Dict[str, Any], cv: str, jd: str, top_k: int = 3) -> Dict[str, Any]:
     """
-    Step 3 + 4 + 5:
     - Take match_report and cv, generate counterfactuals (via generate_counterfactuals),
     - For each counterfactual (single-change scenario), apply to CV, re-run build_cv_jd_match,
-    - Compute actual_delta (new_raw - old_raw), assign effort_cost and impact_ratio,
-    - Rank counterfactuals by impact_ratio,
-    - Produce expanded contrastive explanations.
     Returns a dict with validated counterfactuals (with actual_delta, impact_ratio) and expanded explanations.
     """
     # generate predicted counterfactuals from existing tool logic
@@ -362,6 +355,5 @@ root_agent = Agent(
         build_cv_jd_match_tool,             # Step 1
         generate_counterfactuals_tool,      # Step 2
         validate_and_rank_counterfactuals_tool,  # Steps 3-5
-        # google_search,  # enable if you want grounding
     ],
 )

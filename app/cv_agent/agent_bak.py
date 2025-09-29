@@ -3,6 +3,7 @@ from typing import List, Optional, Dict, Any
 from collections import Counter
 import re
 import json
+from copy import deepcopy
 
 from google.adk.agents import Agent
 from google.adk.tools import google_search
@@ -142,16 +143,21 @@ def build_cv_jd_match(cv: str, jd: str) -> Dict[str, Any]:
             "evidence": found["context"] if found else None,
         })
 
-    raw_score = round(sum(r["weight"] for r in match_results if r["matched"]), 2)
+    # raw_score: sum of weights matched (range 0..sum(weights)=~0..0.7..1.0 depending)
+    raw_score = round(sum(r["weight"] for r in match_results if r["matched"]), 4)
 
     # Debug print so you can see tool invocation in server logs
     print("build_cv_jd_match invoked. match_results:", json.dumps(match_results, ensure_ascii=False, indent=2))
+
+    # Provide a suggestion for ATS score (0-100) based on matched weight
+    ats_score_suggestion = round(raw_score * 100, 2)
 
     return {
         "jd_requirements": jd_requirements,
         "cv_mentions": cv_mentions,
         "match_results": match_results,
         "raw_score": raw_score,
+        "ats_score_suggestion": ats_score_suggestion,
     }
 
 # ---------------- NEW: Step 2 tool (Counterfactual & Contrastive) ----------------
@@ -233,8 +239,107 @@ def generate_counterfactuals(match_report: Dict[str, Any], top_k: int = 3) -> Di
         "counterfactuals": counterfactuals,
         "contrastive_explanations": contrastive_explanations,
         "decision_path": decision_path,
-        "predicted_new_score_example": round(raw_score + sum(c["predicted_score_delta"] for c in counterfactuals[:1]), 2)
+        "predicted_new_score_example": round(raw_score * 100 + sum(c["predicted_score_delta"] for c in counterfactuals[:1]), 2)
     }
+
+# ---------------- NEW: Step 3-4-5 helpers (validation, ranking, expanded contrastive) ----------------
+
+def apply_counterfactual_to_cv(cv: str, requirement_name: str) -> str:
+    """
+    Simple mock: append a bullet mentioning the requirement to the CV text.
+    This simulates "adding" the skill/experience for validation.
+    """
+    if not cv:
+        cv = ""
+    # add short bullet, keep it minimal to avoid heavy polishing/hallucination
+    appended = cv + f"\n- Experience with {requirement_name}"
+    return appended
+
+def validate_and_rank_counterfactuals(match_report: Dict[str, Any], cv: str, jd: str, top_k: int = 3) -> Dict[str, Any]:
+    """
+    Step 3 + 4 + 5:
+    - Take match_report and cv, generate counterfactuals (via generate_counterfactuals),
+    - For each counterfactual (single-change scenario), apply to CV, re-run build_cv_jd_match,
+    - Compute actual_delta (new_raw - old_raw), assign effort_cost and impact_ratio,
+    - Rank counterfactuals by impact_ratio,
+    - Produce expanded contrastive explanations.
+    Returns a dict with validated counterfactuals (with actual_delta, impact_ratio) and expanded explanations.
+    """
+    # generate predicted counterfactuals from existing tool logic
+    predicted = generate_counterfactuals(match_report, top_k=top_k)
+    if "counterfactuals" not in predicted:
+        return {"error": "No predicted counterfactuals available."}
+
+    cfs = deepcopy(predicted["counterfactuals"])
+    old_raw = float(match_report.get("raw_score", 0.0))
+
+    validated = []
+    for cf in cfs:
+        req_name = cf.get("requirement")
+        # apply single cf to CV (mock)
+        new_cv = apply_counterfactual_to_cv(cv, req_name)
+        # re-run matching
+        new_match = build_cv_jd_match(new_cv, jd)
+        new_raw = float(new_match.get("raw_score", 0.0))
+        # actual improvement (raw units)
+        actual_delta_raw = round(new_raw - old_raw, 4)
+        # convert to 0-100 points similar to ats suggestion if needed
+        actual_delta_pct = round((new_raw - old_raw) * 100, 2)
+
+        # effort heuristic: must-have -> higher effort, optional -> lower
+        # If match_report contains a requirement entry, find must flag
+        matched_entry = next((r for r in match_report.get("match_results", []) if r["requirement"] == req_name), {})
+        must_flag = bool(matched_entry.get("must_have", False))
+        effort_cost = 1.0 if must_flag else 0.5
+
+        # impact ratio: delta per unit effort (use pct)
+        impact_ratio = round((actual_delta_pct / effort_cost) if effort_cost > 0 else 0.0, 4)
+
+        # enrich cf
+        cf_valid = dict(cf)
+        cf_valid.update({
+            "actual_delta_raw": actual_delta_raw,
+            "actual_delta_pct": actual_delta_pct,
+            "effort_cost": effort_cost,
+            "impact_ratio": impact_ratio,
+            "validated_with_new_raw": new_raw,
+        })
+        validated.append(cf_valid)
+
+        # Debug log
+        print(f"Validated CF '{req_name}': old_raw={old_raw}, new_raw={new_raw}, actual_delta_raw={actual_delta_raw}, actual_delta_pct={actual_delta_pct}, effort_cost={effort_cost}, impact_ratio={impact_ratio}")
+
+    # sort by impact_ratio desc
+    validated_sorted = sorted(validated, key=lambda x: x.get("impact_ratio", 0.0), reverse=True)
+
+    # Expanded contrastive explanations
+    strengths = [r["requirement"] for r in match_report.get("match_results", []) if r.get("matched")]
+    weaknesses = [r["requirement"] for r in match_report.get("match_results", []) if not r.get("matched")]
+
+    expanded_contrastive = []
+    if strengths:
+        expanded_contrastive.append(f"Positive: Candidate covers {', '.join(strengths)} — these are the reasons for the current match.")
+    if weaknesses:
+        expanded_contrastive.append(f"Negative: Candidate lacks {', '.join(weaknesses)} — adding these would most improve the match.")
+
+    # Also include per-cf short explanation comparing to ideal candidate
+    per_cf_explanations = []
+    for cf in validated_sorted:
+        per_cf_explanations.append(
+            f"If candidate adds '{cf['requirement']}', predicted +{cf.get('predicted_score_delta')} (est), "
+            f"actual +{cf.get('actual_delta_pct')} (pct). Impact ratio {cf.get('impact_ratio')}."
+        )
+
+    result = {
+        "validated_counterfactuals": validated_sorted,
+        "expanded_contrastive_explanations": expanded_contrastive,
+        "per_counterfactual_explanations": per_cf_explanations,
+    }
+
+    # Debug print
+    print("validate_and_rank_counterfactuals result:", json.dumps(result, ensure_ascii=False, indent=2))
+
+    return result
 
 # ---------------- Register Tools ----------------
 extract_requirements_tool = FunctionTool(func=extract_requirements)
@@ -242,6 +347,7 @@ score_cv_tool            = FunctionTool(func=score_cv)
 suggest_edits_tool       = FunctionTool(func=suggest_edits)
 build_cv_jd_match_tool   = FunctionTool(func=build_cv_jd_match)
 generate_counterfactuals_tool = FunctionTool(func=generate_counterfactuals)
+validate_and_rank_counterfactuals_tool = FunctionTool(func=validate_and_rank_counterfactuals)
 
 # ---------------- Root Agent ----------------
 root_agent = Agent(
@@ -253,8 +359,9 @@ root_agent = Agent(
         extract_requirements_tool,
         score_cv_tool,
         suggest_edits_tool,
-        build_cv_jd_match_tool,          # tool for Step 1
-        generate_counterfactuals_tool,   # tool for Step 2
+        build_cv_jd_match_tool,             # Step 1
+        generate_counterfactuals_tool,      # Step 2
+        validate_and_rank_counterfactuals_tool,  # Steps 3-5
         # google_search,  # enable if you want grounding
     ],
 )
